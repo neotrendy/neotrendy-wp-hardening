@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Uploads tests/fixtures/gps.jpg through the block editor (Playwright, tests/editor-upload.js) and checks
-# every file of the attachment on disk, with NWPH_STRIP_IMAGE_METADATA enabled and disabled.
+# every file of the attachment on disk, with NEOTRENDY_HARDENING_STRIP_IMAGE_METADATA enabled and disabled.
 #
 # Usage: tests/editor-upload.sh
 # Environment: SITE_URL, WP_PATH, CONFIG_DELAY as in smoke.sh. Node.js with the "playwright" package
@@ -29,7 +29,7 @@ if ! node -e "require('playwright')" 2>/dev/null; then
 	echo "FAIL  Node.js or the playwright package is not available"
 	exit 1
 fi
-if [[ "$(wpc eval 'echo defined( "NWPH_VERSION" ) ? "yes" : "no";' 2>/dev/null)" != "yes" ]]; then
+if [[ "$(wpc eval 'echo defined( "NEOTRENDY_HARDENING_VERSION" ) ? "yes" : "no";' 2>/dev/null)" != "yes" ]]; then
 	echo "FAIL  neotrendy-wp-hardening is not loaded in $WP_PATH"
 	exit 1
 fi
@@ -39,7 +39,7 @@ TMP_DIR="$(mktemp -d)"
 chmod 700 "$TMP_DIR"
 cp -p "$CONFIG_FILE" "$TMP_DIR/wp-config.php.bak"
 UPLOADS_DIR="$(wpc eval 'echo wp_upload_dir()["basedir"];')"
-NAME="nwph-editor-$$"
+NAME="neotrendy-hardening-editor-$$"
 USER_PASS="$(php -r 'echo bin2hex( random_bytes( 16 ) );')"
 USER_ID="$(wpc user create "$NAME" "$NAME@example.invalid" --role=administrator --user_pass="$USER_PASS" --porcelain)"
 
@@ -65,8 +65,8 @@ editor_upload() {
 # Prints tests/metadata.php output for every file of the attachment (main, original_image, sub-sizes).
 attachment_report() {
 	local files
-	mapfile -t files < <(NWPH_ID="$1" wpc eval '
-		$id  = (int) getenv( "NWPH_ID" );
+	mapfile -t files < <(NEOTRENDY_HARDENING_ID="$1" wpc eval '
+		$id  = (int) getenv( "NEOTRENDY_HARDENING_ID" );
 		$f   = get_attached_file( $id );
 		$out = array( $f, wp_get_original_image_path( $id ) );
 		foreach ( wp_get_attachment_metadata( $id )["sizes"] ?? array() as $s ) { $out[] = dirname( $f ) . "/" . $s["file"]; }
@@ -75,8 +75,8 @@ attachment_report() {
 }
 
 for state in true false; do
-	echo "== NWPH_STRIP_IMAGE_METADATA $state"
-	wpc config set NWPH_STRIP_IMAGE_METADATA "$state" --raw --type=constant --quiet
+	echo "== NEOTRENDY_HARDENING_STRIP_IMAGE_METADATA $state"
+	wpc config set NEOTRENDY_HARDENING_STRIP_IMAGE_METADATA "$state" --raw --type=constant --quiet
 	sleep "$CONFIG_DELAY"
 
 	read -r CLIENT_SIDE ID < <(editor_upload)

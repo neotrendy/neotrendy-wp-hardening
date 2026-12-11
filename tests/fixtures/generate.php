@@ -23,7 +23,7 @@ $dir = __DIR__;
  * @param array $entries Entries as array( tag, type, count, packed value ).
  * @param int   $offset  Offset of this IFD from the start of the TIFF header.
  */
-function nwph_fixture_ifd( array $entries, int $offset ): string {
+function neotrendy_hardening_fixture_ifd( array $entries, int $offset ): string {
 	$sizes = array(
 		1 => 1,
 		2 => 1,
@@ -54,19 +54,19 @@ function nwph_fixture_ifd( array $entries, int $offset ): string {
  *
  * @param int|null $orientation EXIF orientation, or null to omit it.
  */
-function nwph_fixture_exif( ?int $orientation ): string {
+function neotrendy_hardening_fixture_exif( ?int $orientation ): string {
 	$rational = static fn( int ...$values ) => implode( '', array_map( static fn( $v ) => pack( 'VV', $v, 1 ), $values ) );
 	$ifd0     = static function ( int $gps_offset ) use ( $orientation ) {
-		$entries = array( array( 0x010F, 2, 5, "NWPH\0" ) );
+		$entries = array( array( 0x010F, 2, 10, "Neotrendy\0" ) );
 		if ( null !== $orientation ) {
 			$entries[] = array( 0x0112, 3, 1, pack( 'v', $orientation ) );
 		}
 		$entries[] = array( 0x8825, 4, 1, pack( 'V', $gps_offset ) );
-		return nwph_fixture_ifd( $entries, 8 );
+		return neotrendy_hardening_fixture_ifd( $entries, 8 );
 	};
 
 	$gps_offset = 8 + strlen( $ifd0( 0 ) );
-	$gps        = nwph_fixture_ifd(
+	$gps        = neotrendy_hardening_fixture_ifd(
 		array(
 			array( 0x0000, 1, 4, "\x02\x02\x00\x00" ),
 			array( 0x0001, 2, 2, "N\0" ),
@@ -83,10 +83,10 @@ function nwph_fixture_exif( ?int $orientation ): string {
 /**
  * Returns a minimal XMP packet.
  */
-function nwph_fixture_xmp(): string {
+function neotrendy_hardening_fixture_xmp(): string {
 	return '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
 		. '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:exif="http://ns.adobe.com/exif/1.0/">'
-		. '<dc:creator><rdf:Seq><rdf:li>NWPH fixture</rdf:li></rdf:Seq></dc:creator><exif:GPSLatitude>51,28.633N</exif:GPSLatitude>'
+		. '<dc:creator><rdf:Seq><rdf:li>Neotrendy WP Hardening fixture</rdf:li></rdf:Seq></dc:creator><exif:GPSLatitude>51,28.633N</exif:GPSLatitude>'
 		. '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
 }
 
@@ -95,7 +95,7 @@ function nwph_fixture_xmp(): string {
  *
  * @param string $format jpeg, png or webp.
  */
-function nwph_fixture_pixels( string $format ): string {
+function neotrendy_hardening_fixture_pixels( string $format ): string {
 	$image = imagecreatetruecolor( 400, 200 );
 	imagefilledrectangle( $image, 0, 0, 399, 199, imagecolorallocate( $image, 40, 90, 200 ) );
 	imagefilledrectangle( $image, 0, 0, 199, 199, imagecolorallocate( $image, 200, 40, 40 ) );
@@ -110,18 +110,18 @@ function nwph_fixture_pixels( string $format ): string {
 
 // JPEG: APP1 EXIF and APP1 XMP after the JFIF APP0 segment, then APP13 IPTC via iptcembed().
 $segment = static fn( string $marker, string $payload ) => $marker . pack( 'n', strlen( $payload ) + 2 ) . $payload;
-$jpeg    = nwph_fixture_pixels( 'jpeg' );
+$jpeg    = neotrendy_hardening_fixture_pixels( 'jpeg' );
 $app0    = 4 + unpack( 'n', substr( $jpeg, 4, 2 ) )[1];
 $jpeg    = substr( $jpeg, 0, $app0 )
-	. $segment( "\xFF\xE1", "Exif\0\0" . nwph_fixture_exif( 6 ) )
-	. $segment( "\xFF\xE1", "http://ns.adobe.com/xap/1.0/\0" . nwph_fixture_xmp() )
+	. $segment( "\xFF\xE1", "Exif\0\0" . neotrendy_hardening_fixture_exif( 6 ) )
+	. $segment( "\xFF\xE1", "http://ns.adobe.com/xap/1.0/\0" . neotrendy_hardening_fixture_xmp() )
 	. substr( $jpeg, $app0 );
-$tmp     = tempnam( sys_get_temp_dir(), 'nwph' );
+$tmp     = tempnam( sys_get_temp_dir(), 'neotrendy-hardening' );
 file_put_contents( $tmp, $jpeg );
 $iptc = '';
 foreach ( array(
 	90  => 'Greenwich',
-	120 => 'NWPH fixture caption',
+	120 => 'Neotrendy WP Hardening fixture caption',
 ) as $dataset => $value ) {
 	$iptc .= "\x1C\x02" . chr( $dataset ) . pack( 'n', strlen( $value ) ) . $value;
 }
@@ -130,20 +130,20 @@ unlink( $tmp );
 
 // PNG: eXIf, iTXt (XMP) and tEXt chunks after IHDR.
 $chunk = static fn( string $type, string $data ) => pack( 'N', strlen( $data ) ) . $type . $data . pack( 'N', crc32( $type . $data ) );
-$png   = nwph_fixture_pixels( 'png' );
+$png   = neotrendy_hardening_fixture_pixels( 'png' );
 $png   = substr( $png, 0, 33 )
-	. $chunk( 'eXIf', nwph_fixture_exif( null ) )
-	. $chunk( 'iTXt', "XML:com.adobe.xmp\0\0\0\0\0" . nwph_fixture_xmp() )
-	. $chunk( 'tEXt', "Comment\0NWPH fixture" )
+	. $chunk( 'eXIf', neotrendy_hardening_fixture_exif( null ) )
+	. $chunk( 'iTXt', "XML:com.adobe.xmp\0\0\0\0\0" . neotrendy_hardening_fixture_xmp() )
+	. $chunk( 'tEXt', "Comment\0Neotrendy WP Hardening fixture" )
 	. substr( $png, 33 );
 file_put_contents( "$dir/gps.png", $png );
 
 // WebP: extended format (VP8X) with EXIF and XMP chunks.
 $riff  = static fn( string $type, string $data ) => $type . pack( 'V', strlen( $data ) ) . $data . ( strlen( $data ) % 2 ? "\0" : '' );
-$webp  = nwph_fixture_pixels( 'webp' );
+$webp  = neotrendy_hardening_fixture_pixels( 'webp' );
 $frame = substr( $webp, 12 );
 $vp8x  = $riff( 'VP8X', chr( 0x08 | 0x04 ) . "\0\0\0" . substr( pack( 'V', 399 ), 0, 3 ) . substr( pack( 'V', 199 ), 0, 3 ) );
-$body  = 'WEBP' . $vp8x . $frame . $riff( 'EXIF', nwph_fixture_exif( null ) ) . $riff( 'XMP ', nwph_fixture_xmp() );
+$body  = 'WEBP' . $vp8x . $frame . $riff( 'EXIF', neotrendy_hardening_fixture_exif( null ) ) . $riff( 'XMP ', neotrendy_hardening_fixture_xmp() );
 file_put_contents( "$dir/gps.webp", 'RIFF' . pack( 'V', strlen( $body ) ) . $body );
 
 echo "Generated gps.jpg, gps.png and gps.webp in $dir\n";

@@ -45,15 +45,15 @@ check_absent() { # description needle haystack
 http_code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
 # Runs PHP code with WP-CLI and prints the value after the RESULT: marker, ignoring notices.
-# Usage: wp_eval [--wp-cli-option ...] <php-code> [arg ...]; args are read in PHP with nwph_arg( N ).
+# Usage: wp_eval [--wp-cli-option ...] <php-code> [arg ...]; args are read in PHP with neotrendy_hardening_arg( N ).
 wp_eval() {
 	local opts=() code i=0
 	while [[ "${1:-}" == --* ]]; do opts+=("$1"); shift; done
 	code="$1"; shift
 	local env_vars=()
-	for arg in "$@"; do env_vars+=("NWPH_SMOKE_ARG$i=$arg"); i=$((i + 1)); done
+	for arg in "$@"; do env_vars+=("NEOTRENDY_HARDENING_SMOKE_ARG$i=$arg"); i=$((i + 1)); done
 	env "${env_vars[@]}" wp --path="$WP_PATH" "${opts[@]}" eval \
-		'function nwph_arg( $n ) { return (string) getenv( "NWPH_SMOKE_ARG$n" ); } '"$code" 2>/dev/null \
+		'function neotrendy_hardening_arg( $n ) { return (string) getenv( "NEOTRENDY_HARDENING_SMOKE_ARG$n" ); } '"$code" 2>/dev/null \
 		| sed -n 's/^RESULT://p' | tail -n 1
 }
 
@@ -67,7 +67,7 @@ FEATURES=(BLOCK_USER_ENUMERATION DISABLE_XMLRPC DISABLE_APPLICATION_PASSWORDS SI
 
 all_features() { # true|false
 	local f
-	for f in "${FEATURES[@]}"; do set_const "NWPH_$f" "$1"; done
+	for f in "${FEATURES[@]}"; do set_const "NEOTRENDY_HARDENING_$f" "$1"; done
 	wait_config
 }
 
@@ -95,24 +95,24 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [[ "$(wp_eval 'echo "RESULT:" . ( defined( "NWPH_VERSION" ) ? "yes" : "no" );')" != "yes" ]]; then
+if [[ "$(wp_eval 'echo "RESULT:" . ( defined( "NEOTRENDY_HARDENING_VERSION" ) ? "yes" : "no" );')" != "yes" ]]; then
 	echo "FAIL  neotrendy-wp-hardening is not loaded in $WP_PATH (symlink it to wp-content/mu-plugins/ or activate it)"
 	exit 1
 fi
 
 ADMIN_ID="$(wpc user list --role=administrator --field=ID | head -n 1)"
 ADMIN_SLUG="$(wpc user get "$ADMIN_ID" --field=user_nicename)"
-EDITOR_ID="$(wpc user create "nwph-smoke-editor-$$" "nwph-smoke-editor-$$@example.invalid" --role=editor --porcelain)"
-SUBSCRIBER_ID="$(wpc user create "nwph-smoke-subscriber-$$" "nwph-smoke-subscriber-$$@example.invalid" --role=subscriber --porcelain)"
-POST_ID="$(wpc post create --post_type=post --post_status=publish --post_title="NWPH smoke test $$" --post_author="$ADMIN_ID" --ping_status=open --comment_status=open --porcelain)"
+EDITOR_ID="$(wpc user create "neotrendy-hardening-smoke-editor-$$" "neotrendy-hardening-smoke-editor-$$@example.invalid" --role=editor --porcelain)"
+SUBSCRIBER_ID="$(wpc user create "neotrendy-hardening-smoke-subscriber-$$" "neotrendy-hardening-smoke-subscriber-$$@example.invalid" --role=subscriber --porcelain)"
+POST_ID="$(wpc post create --post_type=post --post_status=publish --post_title="Neotrendy WP Hardening smoke test $$" --post_author="$ADMIN_ID" --ping_status=open --comment_status=open --porcelain)"
 POST_URL="$(wpc post url "$POST_ID")"
 
 echo "Site: $SITE_URL  Admin ID: $ADMIN_ID  Test post: $POST_URL"
 
 rest_status() { # user_id route [query-string]
 	wp_eval --user="$1" '
-		$r = new WP_REST_Request( "GET", nwph_arg( 0 ) );
-		parse_str( nwph_arg( 1 ), $q );
+		$r = new WP_REST_Request( "GET", neotrendy_hardening_arg( 0 ) );
+		parse_str( neotrendy_hardening_arg( 1 ), $q );
 		$r->set_query_params( $q );
 		echo "RESULT:" . rest_do_request( $r )->get_status();' "$2" "${3:-}"
 }
@@ -144,31 +144,31 @@ xmlrpc_methods_php() {
 xmlrpc_enabled_php() { wp_eval 'echo "RESULT:" . var_export( (bool) apply_filters( "xmlrpc_enabled", true ), true );'; }
 
 login_error() { # username
-	curl -s -b 'wordpress_test_cookie=WP%20Cookie%20check' --data-urlencode "log=$1" --data-urlencode 'pwd=nwph-wrong-password' \
+	curl -s -b 'wordpress_test_cookie=WP%20Cookie%20check' --data-urlencode "log=$1" --data-urlencode 'pwd=neotrendy-hardening-wrong-password' \
 		--data-urlencode 'testcookie=1' "$SITE_URL/wp-login.php" | tr '\n' ' ' | grep -o '<div id="login_error"[^>]*>.*</div>' | sed 's/<\/div>.*//'
 }
 
 import_test_image() { # prints attachment ID
-	php -r '$i = imagecreatetruecolor( 1600, 1200 ); imagefilledrectangle( $i, 0, 0, 800, 600, imagecolorallocate( $i, 200, 40, 40 ) ); imagejpeg( $i, $argv[1], 85 );' "$TMP_DIR/nwph-smoke.jpg"
-	wpc media import "$TMP_DIR/nwph-smoke.jpg" --porcelain 2>/dev/null
+	php -r '$i = imagecreatetruecolor( 1600, 1200 ); imagefilledrectangle( $i, 0, 0, 800, 600, imagecolorallocate( $i, 200, 40, 40 ) ); imagejpeg( $i, $argv[1], 85 );' "$TMP_DIR/neotrendy-hardening-smoke.jpg"
+	wpc media import "$TMP_DIR/neotrendy-hardening-smoke.jpg" --porcelain 2>/dev/null
 }
 
 subsize_mimes() { # attachment ID
-	wp_eval '$m = wp_get_attachment_metadata( (int) nwph_arg( 0 ) ); $t = array_unique( array_column( $m["sizes"] ?? array(), "mime-type" ) ); sort( $t ); echo "RESULT:" . implode( ",", $t );' "$1"
+	wp_eval '$m = wp_get_attachment_metadata( (int) neotrendy_hardening_arg( 0 ) ); $t = array_unique( array_column( $m["sizes"] ?? array(), "mime-type" ) ); sort( $t ); echo "RESULT:" . implode( ",", $t );' "$1"
 }
 
 original_mime() { # attachment ID
-	wp_eval 'echo "RESULT:" . wp_check_filetype( wp_get_original_image_path( (int) nwph_arg( 0 ) ) )["type"];' "$1"
+	wp_eval 'echo "RESULT:" . wp_check_filetype( wp_get_original_image_path( (int) neotrendy_hardening_arg( 0 ) ) )["type"];' "$1"
 }
 
 full_size_mime() { # attachment ID -> MIME type of the file used as the full size
-	wp_eval 'echo "RESULT:" . wp_check_filetype( get_attached_file( (int) nwph_arg( 0 ) ) )["type"];' "$1"
+	wp_eval 'echo "RESULT:" . wp_check_filetype( get_attached_file( (int) neotrendy_hardening_arg( 0 ) ) )["type"];' "$1"
 }
 
 # REST field the block editor reads to choose the output format for client-side processing.
 rest_output_format() { # attachment ID
 	wp_eval --user="$ADMIN_ID" '
-		$r = new WP_REST_Request( "GET", "/wp/v2/media/" . nwph_arg( 0 ) );
+		$r = new WP_REST_Request( "GET", "/wp/v2/media/" . neotrendy_hardening_arg( 0 ) );
 		$r->set_query_params( array( "context" => "edit", "_fields" => "image_output_format" ) );
 		$d = rest_do_request( $r )->get_data();
 		echo "RESULT:" . ( array_key_exists( "image_output_format", (array) $d ) ? var_export( $d["image_output_format"], true ) : "missing" );' "$1"
@@ -177,14 +177,14 @@ rest_output_format() { # attachment ID
 site_health() { # test id -> status, or "missing"
 	wp_eval '
 		require_once ABSPATH . "wp-admin/includes/class-wp-site-health.php";
-		$t = WP_Site_Health::get_tests()["direct"][ nwph_arg( 0 ) ] ?? null;
+		$t = WP_Site_Health::get_tests()["direct"][ neotrendy_hardening_arg( 0 ) ] ?? null;
 		echo "RESULT:" . ( $t ? call_user_func( $t["test"] )["status"] : "missing" );' "$1"
 }
 
 # All files of an attachment on disk: main file, original_image and sub-sizes, one per line.
 attachment_files() { # attachment ID
 	wp_eval '
-		$id  = (int) nwph_arg( 0 );
+		$id  = (int) neotrendy_hardening_arg( 0 );
 		$f   = get_attached_file( $id );
 		$m   = wp_get_attachment_metadata( $id );
 		$out = array( $f, wp_get_original_image_path( $id ) );
@@ -202,7 +202,7 @@ media_import() { # fixture -> attachment ID
 rest_upload() { # fixture -> attachment ID, uploaded with rest_do_request() as the administrator
 	local id
 	id="$(wp_eval --user="$ADMIN_ID" '
-		$p = nwph_arg( 0 );
+		$p = neotrendy_hardening_arg( 0 );
 		$r = new WP_REST_Request( "POST", "/wp/v2/media" );
 		$r->set_header( "Content-Type", wp_check_filetype( $p )["type"] );
 		$r->set_header( "Content-Disposition", "attachment; filename=" . basename( $p ) );
@@ -226,7 +226,7 @@ check_files_clean() { # description attachment-ID
 
 file_info() { # attachment-ID original|main -> "<width>x<height> <metadata>"
 	local path
-	path="$(wp_eval 'echo "RESULT:" . ( "original" === nwph_arg( 1 ) ? wp_get_original_image_path( (int) nwph_arg( 0 ) ) : get_attached_file( (int) nwph_arg( 0 ) ) );' "$1" "$2")"
+	path="$(wp_eval 'echo "RESULT:" . ( "original" === neotrendy_hardening_arg( 1 ) ? wp_get_original_image_path( (int) neotrendy_hardening_arg( 0 ) ) : get_attached_file( (int) neotrendy_hardening_arg( 0 ) ) );' "$1" "$2")"
 	php "$TESTS_DIR/metadata.php" "$path" | cut -d ' ' -f 2-
 }
 
@@ -234,7 +234,7 @@ client_side_processing() {
 	wp_eval '$_SERVER["HTTP_HOST"] = "wordpress.localhost"; echo "RESULT:" . ( function_exists( "wp_is_client_side_media_processing_enabled" ) ? var_export( wp_is_client_side_media_processing_enabled(), true ) : "unsupported" );'
 }
 
-SH_TESTS=(nwph_disallow_file_edit nwph_debug_display nwph_debug_log nwph_force_ssl_admin nwph_environment_type nwph_hardening_features)
+SH_TESTS=(neotrendy_hardening_disallow_file_edit neotrendy_hardening_debug_display neotrendy_hardening_debug_log neotrendy_hardening_force_ssl_admin neotrendy_hardening_environment_type neotrendy_hardening_features)
 
 # --- Features enabled --------------------------------------------------------
 
@@ -255,11 +255,11 @@ OEMBED="$(curl -s -G --data-urlencode "url=$POST_URL" "$SITE_URL/wp-json/oembed/
 check_contains "oEmbed response returned" '"title"' "$OEMBED"
 check_absent "oEmbed without author_name" 'author_name' "$OEMBED"
 check_absent "oEmbed without author_url" 'author_url' "$OEMBED"
-check "wp_authenticate unknown user -> generic error" nwph_invalid_credentials \
-	"$(wp_eval 'echo "RESULT:" . wp_authenticate( "nwph-no-such-user", "x" )->get_error_code();')"
-check "wp_authenticate wrong password -> generic error" nwph_invalid_credentials \
-	"$(wp_eval 'echo "RESULT:" . wp_authenticate( get_userdata( (int) nwph_arg( 0 ) )->user_login, "nwph-wrong-password" )->get_error_code();' "$ADMIN_ID")"
-ERR_UNKNOWN="$(login_error "nwph-no-such-user")"
+check "wp_authenticate unknown user -> generic error" neotrendy_hardening_invalid_credentials \
+	"$(wp_eval 'echo "RESULT:" . wp_authenticate( "neotrendy-hardening-no-such-user", "x" )->get_error_code();')"
+check "wp_authenticate wrong password -> generic error" neotrendy_hardening_invalid_credentials \
+	"$(wp_eval 'echo "RESULT:" . wp_authenticate( get_userdata( (int) neotrendy_hardening_arg( 0 ) )->user_login, "neotrendy-hardening-wrong-password" )->get_error_code();' "$ADMIN_ID")"
+ERR_UNKNOWN="$(login_error "neotrendy-hardening-no-such-user")"
 ERR_KNOWN="$(login_error "$(wpc user get "$ADMIN_ID" --field=user_login)")"
 check_contains "wp-login.php shows generic error" 'password is incorrect' "$ERR_UNKNOWN"
 check "wp-login.php error identical for unknown and existing user" "$ERR_UNKNOWN" "$ERR_KNOWN"
@@ -284,8 +284,8 @@ check "Users sitemap -> 404" 404 "$(http_code "$SITE_URL/wp-sitemap-users-1.xml"
 
 TAX_EXPR='echo "RESULT:" . ( isset( wp_sitemaps_get_server()->registry->get_provider( "taxonomies" )->get_object_subtypes()["category"] ) ? "listed" : "excluded" );'
 check "Sitemap taxonomies unchanged by default" listed "$(wp_eval "$TAX_EXPR")"
-check "nwph_sitemap_excluded_taxonomies removes category" excluded \
-	"$(wp_eval "add_filter( 'nwph_sitemap_excluded_taxonomies', fn() => array( 'category' ) ); $TAX_EXPR")"
+check "neotrendy_hardening_sitemap_excluded_taxonomies removes category" excluded \
+	"$(wp_eval "add_filter( 'neotrendy_hardening_sitemap_excluded_taxonomies', fn() => array( 'category' ) ); $TAX_EXPR")"
 
 if [[ "$(wp_eval 'echo "RESULT:" . ( wp_image_editor_supports( array( "mime_type" => "image/webp" ) ) ? "yes" : "no" );')" == "yes" ]]; then
 	ATTACHMENT_ID="$(import_test_image)"
@@ -313,9 +313,9 @@ cp "$FIXTURES/gps.jpg" "$TMP_DIR/broken.jpg"
 truncate -s 200 "$TMP_DIR/broken.jpg"
 BROKEN_HASH="$(md5sum < "$TMP_DIR/broken.jpg")"
 # stderr is kept here: error_log() writes to it in WP-CLI.
-BROKEN_LOG="$(NWPH_BROKEN="$TMP_DIR/broken.jpg" wpc eval '
-	$u = nwph_strip_image_metadata( array( "file" => getenv( "NWPH_BROKEN" ), "url" => "", "type" => "image/jpeg" ) );
-	echo $u["file"] === getenv( "NWPH_BROKEN" ) ? "returned" : "lost";' 2>&1 | tr '\n' ' ')"
+BROKEN_LOG="$(NEOTRENDY_HARDENING_BROKEN="$TMP_DIR/broken.jpg" wpc eval '
+	$u = neotrendy_hardening_strip_image_metadata( array( "file" => getenv( "NEOTRENDY_HARDENING_BROKEN" ), "url" => "", "type" => "image/jpeg" ) );
+	echo $u["file"] === getenv( "NEOTRENDY_HARDENING_BROKEN" ) ? "returned" : "lost";' 2>&1 | tr '\n' ' ')"
 check "Unreadable image: file left unchanged" "$BROKEN_HASH" "$(md5sum < "$TMP_DIR/broken.jpg")"
 check_contains "Unreadable image: upload continues" 'returned' "$BROKEN_LOG"
 check_contains "Unreadable image: one error_log line" 'image metadata not removed (image/jpeg' "$BROKEN_LOG"
@@ -331,15 +331,15 @@ for t in "${SH_TESTS[@]}"; do
 	STATUS="$(site_health "$t")"
 	if [[ "$STATUS" == good || "$STATUS" == recommended ]]; then pass "Site Health test $t registered ($STATUS)"; else fail "Site Health test $t registered (got '$STATUS')"; fi
 done
-check "Site Health: all features enabled -> good" good "$(site_health nwph_hardening_features)"
+check "Site Health: all features enabled -> good" good "$(site_health neotrendy_hardening_features)"
 
-check "Filter nwph_disable_xmlrpc is overridden by the constant" true \
-	"$(wp_eval 'add_filter( "nwph_disable_xmlrpc", "__return_false" ); echo "RESULT:" . var_export( nwph_is_enabled( "disable_xmlrpc" ), true );')"
-del_const NWPH_DISABLE_XMLRPC
-check "Filter nwph_disable_xmlrpc disables the feature without a constant" false \
-	"$(wp_eval 'add_filter( "nwph_disable_xmlrpc", "__return_false" ); echo "RESULT:" . var_export( nwph_is_enabled( "disable_xmlrpc" ), true );')"
+check "Filter neotrendy_hardening_disable_xmlrpc is overridden by the constant" true \
+	"$(wp_eval 'add_filter( "neotrendy_hardening_disable_xmlrpc", "__return_false" ); echo "RESULT:" . var_export( neotrendy_hardening_is_enabled( "disable_xmlrpc" ), true );')"
+del_const NEOTRENDY_HARDENING_DISABLE_XMLRPC
+check "Filter neotrendy_hardening_disable_xmlrpc disables the feature without a constant" false \
+	"$(wp_eval 'add_filter( "neotrendy_hardening_disable_xmlrpc", "__return_false" ); echo "RESULT:" . var_export( neotrendy_hardening_is_enabled( "disable_xmlrpc" ), true );')"
 check "Feature enabled by default without constant or filter" true \
-	"$(wp_eval 'echo "RESULT:" . var_export( nwph_is_enabled( "disable_xmlrpc" ), true );')"
+	"$(wp_eval 'echo "RESULT:" . var_export( neotrendy_hardening_is_enabled( "disable_xmlrpc" ), true );')"
 
 # --- Site Health with specific wp-config.php values ---------------------------
 
@@ -349,11 +349,11 @@ del_const DISALLOW_FILE_EDIT
 del_const FORCE_SSL_ADMIN
 del_const WP_ENVIRONMENT_TYPE
 set_const WP_DEBUG false
-check "DISALLOW_FILE_EDIT missing -> recommended" recommended "$(site_health nwph_disallow_file_edit)"
-check "WP_ENVIRONMENT_TYPE missing -> recommended" recommended "$(site_health nwph_environment_type)"
-check "FORCE_SSL_ADMIN missing in production -> recommended" recommended "$(site_health nwph_force_ssl_admin)"
-check "WP_DEBUG off -> debug display good" good "$(site_health nwph_debug_display)"
-check "WP_DEBUG off -> debug log good" good "$(site_health nwph_debug_log)"
+check "DISALLOW_FILE_EDIT missing -> recommended" recommended "$(site_health neotrendy_hardening_disallow_file_edit)"
+check "WP_ENVIRONMENT_TYPE missing -> recommended" recommended "$(site_health neotrendy_hardening_environment_type)"
+check "FORCE_SSL_ADMIN missing in production -> recommended" recommended "$(site_health neotrendy_hardening_force_ssl_admin)"
+check "WP_DEBUG off -> debug display good" good "$(site_health neotrendy_hardening_debug_display)"
+check "WP_DEBUG off -> debug log good" good "$(site_health neotrendy_hardening_debug_log)"
 
 set_const DISALLOW_FILE_EDIT true
 set_const FORCE_SSL_ADMIN true
@@ -361,18 +361,18 @@ set_const_str WP_ENVIRONMENT_TYPE production
 set_const WP_DEBUG true
 set_const WP_DEBUG_DISPLAY false
 set_const WP_DEBUG_LOG true
-check "DISALLOW_FILE_EDIT true -> good" good "$(site_health nwph_disallow_file_edit)"
-check "WP_ENVIRONMENT_TYPE set -> good" good "$(site_health nwph_environment_type)"
-check "FORCE_SSL_ADMIN true -> good" good "$(site_health nwph_force_ssl_admin)"
-check "WP_DEBUG_DISPLAY false -> good" good "$(site_health nwph_debug_display)"
-check "WP_DEBUG_LOG true (wp-content/debug.log) -> recommended" recommended "$(site_health nwph_debug_log)"
+check "DISALLOW_FILE_EDIT true -> good" good "$(site_health neotrendy_hardening_disallow_file_edit)"
+check "WP_ENVIRONMENT_TYPE set -> good" good "$(site_health neotrendy_hardening_environment_type)"
+check "FORCE_SSL_ADMIN true -> good" good "$(site_health neotrendy_hardening_force_ssl_admin)"
+check "WP_DEBUG_DISPLAY false -> good" good "$(site_health neotrendy_hardening_debug_display)"
+check "WP_DEBUG_LOG true (wp-content/debug.log) -> recommended" recommended "$(site_health neotrendy_hardening_debug_log)"
 
 set_const_str WP_DEBUG_LOG "$TMP_DIR/debug.log"
 set_const WP_DEBUG_DISPLAY true
-check "WP_DEBUG_LOG outside web root -> good" good "$(site_health nwph_debug_log)"
-check "WP_DEBUG_DISPLAY true in production -> recommended" recommended "$(site_health nwph_debug_display)"
+check "WP_DEBUG_LOG outside web root -> good" good "$(site_health neotrendy_hardening_debug_log)"
+check "WP_DEBUG_DISPLAY true in production -> recommended" recommended "$(site_health neotrendy_hardening_debug_display)"
 set_const_str WP_ENVIRONMENT_TYPE local
-check "WP_DEBUG_DISPLAY true in local -> good" good "$(site_health nwph_debug_display)"
+check "WP_DEBUG_DISPLAY true in local -> good" good "$(site_health neotrendy_hardening_debug_display)"
 
 cat "$TMP_DIR/wp-config.php.bak" > "$CONFIG_FILE"
 
@@ -387,7 +387,7 @@ check "?author=$ADMIN_ID anonymous -> 301 (core redirect)" 301 "$(http_code "$SI
 check "/author/$ADMIN_SLUG/ anonymous -> 200" 200 "$(http_code "$SITE_URL/author/$ADMIN_SLUG/")"
 check_contains "oEmbed with author_name" 'author_name' "$(curl -s -G --data-urlencode "url=$POST_URL" "$SITE_URL/wp-json/oembed/1.0/embed")"
 check "wp_authenticate unknown user -> core error" invalid_username \
-	"$(wp_eval 'echo "RESULT:" . wp_authenticate( "nwph-no-such-user", "x" )->get_error_code();')"
+	"$(wp_eval 'echo "RESULT:" . wp_authenticate( "neotrendy-hardening-no-such-user", "x" )->get_error_code();')"
 
 check "XML-RPC enabled (xmlrpc_enabled filter)" true "$(xmlrpc_enabled_php)"
 check_contains "XML-RPC server class lists WordPress methods" 'wp.getUsersBlogs' "$(xmlrpc_methods_php)"

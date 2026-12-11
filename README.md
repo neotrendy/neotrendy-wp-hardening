@@ -32,8 +32,8 @@ or with a filter of the same name. **The constant takes precedence over the filt
    completely (see below).
 3. **Disables application passwords** – `wp_is_application_passwords_available` is `false`.
 4. **Hides users from the core sitemap** – the `users` sitemap provider is removed. Taxonomies
-   can be removed with the `nwph_sitemap_excluded_taxonomies` filter (empty by default; it works
-   independently of the constant).
+   can be removed with the `neotrendy_hardening_sitemap_excluded_taxonomies` filter (empty by
+   default; it works independently of the constant).
 5. **WebP for uploaded images** – new JPEG and PNG uploads are saved as WebP, but only if the
    server's image editor (Imagick or GD) supports WebP:
    - **the uploaded file stays on disk unchanged** and WordPress records it as the original
@@ -52,7 +52,8 @@ or with a filter of the same name. **The constant takes precedence over the filt
    library (crop, rotate) are also saved as WebP. Images uploaded before activation are not
    converted. A mapping to another format set by another plugin (for example AVIF) is kept;
    an identity mapping (`image/jpeg => image/jpeg`) is treated as "not set", so use
-   `NWPH_WEBP_UPLOADS` or the `nwph_webp_uploads` filter to turn the conversion off.
+   `NEOTRENDY_HARDENING_WEBP_UPLOADS` or the `neotrendy_hardening_webp_uploads` filter to turn the
+   conversion off.
 6. **Site Health checks** – informational only, they change nothing. Under
    *Tools → Site Health* (category *Security*):
    - `DISALLOW_FILE_EDIT` is enabled;
@@ -73,7 +74,7 @@ or with a filter of the same name. **The constant takes precedence over the filt
    upload is kept unchanged and one line is written to the PHP error log. To keep every copy on
    the server, the feature also turns off WordPress 7.1 client-side image processing in the block
    editor, which otherwise uploads a rotated copy with metadata. Change the types with the
-   `nwph_strip_image_metadata_types` filter.
+   `neotrendy_hardening_strip_image_metadata_types` filter.
 
 ## What it does not do
 
@@ -120,27 +121,28 @@ must-use plugin, translations are also looked up in `wp-content/mu-plugins/`
 ## Constants and filters
 
 Set a constant to `false` in `wp-config.php` to disable a feature, for example
-`define( 'NWPH_DISABLE_XMLRPC', false );`. A filter returning `false` does the same when the
-constant is not defined, for example `add_filter( 'nwph_disable_xmlrpc', '__return_false' );`
-(in another must-use plugin or in the theme's `functions.php`).
+`define( 'NEOTRENDY_HARDENING_DISABLE_XMLRPC', false );`. A filter returning `false` does the
+same when the constant is not defined, for example
+`add_filter( 'neotrendy_hardening_disable_xmlrpc', '__return_false' );` (in another must-use
+plugin or in the theme's `functions.php`).
 
 | Constant | Filter | Default | Feature | Known conflicts |
 | --- | --- | --- | --- | --- |
-| `NWPH_BLOCK_USER_ENUMERATION` | `nwph_block_user_enumeration` | `true` | User enumeration protection | Headless front ends or integrations that read `/wp/v2/users` anonymously; themes linking to author archives (links return 404 to visitors). |
-| `NWPH_DISABLE_XMLRPC` | `nwph_disable_xmlrpc` | `true` | XML-RPC off | **Jetpack** (connection and several modules use XML-RPC), the **WordPress mobile app** on sites without application passwords, old desktop blogging clients, incoming pingbacks/trackbacks via XML-RPC, some remote management services. |
-| `NWPH_DISABLE_APPLICATION_PASSWORDS` | `nwph_disable_application_passwords` | `true` | Application passwords off | The **WordPress mobile app** (logs in with application passwords), **REST API integrations** that authenticate with application passwords (automation services, CI, headless sites, some backup and management tools). |
-| `NWPH_SITEMAP_HIDE_USERS` | `nwph_sitemap_hide_users` | `true` | No users in `/wp-sitemap.xml` | None known; SEO plugins with their own sitemap are not affected. |
-| `NWPH_WEBP_UPLOADS` | `nwph_webp_uploads` | `true` | WebP for new uploads (full size and sub-sizes) | Image or CDN plugins that do their own conversion (they may override or duplicate it); workflows that require JPEG files. |
-| `NWPH_SITE_HEALTH_CHECKS` | `nwph_site_health_checks` | `true` | Site Health checks | None known. |
-| `NWPH_STRIP_IMAGE_METADATA` | `nwph_strip_image_metadata` | `true` | Remove image metadata | Photography sites that need EXIF or color profiles; animated PNG; block editor image processing in the browser (WordPress 7.1+) is turned off. |
-| – | `nwph_sitemap_excluded_taxonomies` | `array()` | Taxonomy names to remove from the core sitemap | – |
-| – | `nwph_strip_image_metadata_types` | `array( 'image/jpeg', 'image/png', 'image/webp' )` | MIME types whose metadata is removed | – |
+| `NEOTRENDY_HARDENING_BLOCK_USER_ENUMERATION` | `neotrendy_hardening_block_user_enumeration` | `true` | User enumeration protection | Headless front ends or integrations that read `/wp/v2/users` anonymously; themes linking to author archives (links return 404 to visitors). |
+| `NEOTRENDY_HARDENING_DISABLE_XMLRPC` | `neotrendy_hardening_disable_xmlrpc` | `true` | XML-RPC off | **Jetpack** (connection and several modules use XML-RPC), the **WordPress mobile app** on sites without application passwords, old desktop blogging clients, incoming pingbacks/trackbacks via XML-RPC, some remote management services. |
+| `NEOTRENDY_HARDENING_DISABLE_APPLICATION_PASSWORDS` | `neotrendy_hardening_disable_application_passwords` | `true` | Application passwords off | The **WordPress mobile app** (logs in with application passwords), **REST API integrations** that authenticate with application passwords (automation services, CI, headless sites, some backup and management tools). |
+| `NEOTRENDY_HARDENING_SITEMAP_HIDE_USERS` | `neotrendy_hardening_sitemap_hide_users` | `true` | No users in `/wp-sitemap.xml` | None known; SEO plugins with their own sitemap are not affected. |
+| `NEOTRENDY_HARDENING_WEBP_UPLOADS` | `neotrendy_hardening_webp_uploads` | `true` | WebP for new uploads (full size and sub-sizes) | Image or CDN plugins that do their own conversion (they may override or duplicate it); workflows that require JPEG files. |
+| `NEOTRENDY_HARDENING_SITE_HEALTH_CHECKS` | `neotrendy_hardening_site_health_checks` | `true` | Site Health checks | None known. |
+| `NEOTRENDY_HARDENING_STRIP_IMAGE_METADATA` | `neotrendy_hardening_strip_image_metadata` | `true` | Remove image metadata | Photography sites that need EXIF or color profiles; animated PNG; block editor image processing in the browser (WordPress 7.1+) is turned off. |
+| – | `neotrendy_hardening_sitemap_excluded_taxonomies` | `array()` | Taxonomy names to remove from the core sitemap | – |
+| – | `neotrendy_hardening_strip_image_metadata_types` | `array( 'image/jpeg', 'image/png', 'image/webp' )` | MIME types whose metadata is removed | – |
 
 Example:
 
 ```php
 // Keep core sitemaps for categories only.
-add_filter( 'nwph_sitemap_excluded_taxonomies', fn() => array( 'post_tag', 'post_format' ) );
+add_filter( 'neotrendy_hardening_sitemap_excluded_taxonomies', fn() => array( 'post_tag', 'post_format' ) );
 ```
 
 Filters must be added before the hook they affect runs; adding them in a must-use plugin or in
@@ -153,13 +155,13 @@ the theme's `functions.php` is early enough.
 - **REST API for logged-in users**: not affected except `/wp/v2/users` for users who can
   neither `list_users` nor `edit_posts` (for example subscribers; `/wp/v2/users/me` still works).
 - **WP-CLI**: not affected (`wp media import` uploads are processed like other uploads).
-- **Media uploads**: with `NWPH_STRIP_IMAGE_METADATA` the block editor uploads images to the
-  server for processing, as in WordPress before 7.1.
+- **Media uploads**: with `NEOTRENDY_HARDENING_STRIP_IMAGE_METADATA` the block editor uploads
+  images to the server for processing, as in WordPress before 7.1.
 - **Site Health**: only adds tests.
 - **Multisite**: not specifically tested; the features apply per site.
 - The login message is replaced for the `invalid_username`, `invalid_email` and
   `incorrect_password` errors; plugins that rely on these error codes in the `wp_login_failed`
-  action receive `nwph_invalid_credentials` instead.
+  action receive `neotrendy_hardening_invalid_credentials` instead.
 
 ## Recommended server configuration
 
@@ -267,8 +269,9 @@ php -l neotrendy-wp-hardening.php
 
 `tests/smoke.sh` runs end-to-end checks against a local installation with `curl` and WP-CLI.
 The plugin must be loaded (must-use or active). The script backs up `wp-config.php`, sets the
-`NWPH_*` and other constants temporarily with `wp config set`, and restores the file on exit.
-It creates and deletes two temporary users (editor, subscriber), a post and test attachments.
+`NEOTRENDY_HARDENING_*` and other constants temporarily with `wp config set`, and restores the
+file on exit. It creates and deletes two temporary users (editor, subscriber), a post and test
+attachments.
 
 ```bash
 SITE_URL=http://wordpress.localhost WP_PATH=/srv/wordpress.localhost tests/smoke.sh

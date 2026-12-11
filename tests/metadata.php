@@ -16,7 +16,7 @@
  *
  * @param string $data File contents.
  */
-function nwph_jpeg_metadata( string $data ): array {
+function neotrendy_hardening_jpeg_metadata( string $data ): array {
 	$found  = array();
 	$pos    = 2;
 	$length = strlen( $data );
@@ -49,7 +49,7 @@ function nwph_jpeg_metadata( string $data ): array {
  *
  * @param string $data File contents.
  */
-function nwph_png_metadata( string $data ): array {
+function neotrendy_hardening_png_metadata( string $data ): array {
 	$found = array();
 	$map   = array(
 		'eXIf' => 'exif',
@@ -80,7 +80,7 @@ function nwph_png_metadata( string $data ): array {
  *
  * @param string $data File contents.
  */
-function nwph_webp_metadata( string $data ): array {
+function neotrendy_hardening_webp_metadata( string $data ): array {
 	$found = array();
 	$map   = array(
 		'EXIF' => 'exif',
@@ -115,9 +115,9 @@ foreach ( array_slice( $argv, 1 ) as $file ) {
 	}
 
 	$found = match ( $size['mime'] ) {
-		'image/jpeg' => nwph_jpeg_metadata( $data ),
-		'image/png'  => nwph_png_metadata( $data ),
-		'image/webp' => nwph_webp_metadata( $data ),
+		'image/jpeg' => neotrendy_hardening_jpeg_metadata( $data ),
+		'image/png'  => neotrendy_hardening_png_metadata( $data ),
+		'image/webp' => neotrendy_hardening_webp_metadata( $data ),
 		default      => array( 'unsupported' ),
 	};
 
