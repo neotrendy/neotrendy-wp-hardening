@@ -35,6 +35,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 * Feature keys. Each key maps to the constant NEOTRENDY_HARDENING_<KEY> and the filter neotrendy_hardening_<key>.
 	 *
 	 * @return string[]
+	 * @noinspection PhpUnused
 	 */
 	function neotrendy_hardening_feature_keys(): array {
 		return array(
@@ -71,11 +72,12 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 * Restricts /wp/v2/users and /wp/v2/users/<id> to users who can list users or use the editor.
 	 *
 	 * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
-	 * @param array                                            $handler  Route handler.
-	 * @param WP_REST_Request                                  $request  Request.
+	 * @param array $handler Route handler.
+	 * @param WP_REST_Request $request Request.
+	 *
 	 * @return mixed
 	 */
-	function neotrendy_hardening_rest_restrict_users( $response, $handler, $request ) {
+	function neotrendy_hardening_rest_restrict_users( mixed $response, array $handler, WP_REST_Request $request ): mixed {
 		if ( is_wp_error( $response ) || ! neotrendy_hardening_is_enabled( 'block_user_enumeration' ) ) {
 			return $response;
 		}
@@ -99,6 +101,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 			array( 'status' => rest_authorization_required_code() )
 		);
 	}
+
 	add_filter( 'rest_request_before_callbacks', 'neotrendy_hardening_rest_restrict_users', 10, 3 );
 
 	/**
@@ -119,6 +122,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 		status_header( 404 );
 		nocache_headers();
 	}
+
 	add_action( 'template_redirect', 'neotrendy_hardening_block_author_archives', 0 );
 
 	/**
@@ -126,22 +130,24 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 *
 	 * @param array $data oEmbed response data.
 	 */
-	function neotrendy_hardening_oembed_remove_author( $data ) {
+	function neotrendy_hardening_oembed_remove_author( mixed $data ): mixed {
 		if ( is_array( $data ) && neotrendy_hardening_is_enabled( 'block_user_enumeration' ) ) {
 			unset( $data['author_name'], $data['author_url'] );
 		}
 
 		return $data;
 	}
+
 	add_filter( 'oembed_response_data', 'neotrendy_hardening_oembed_remove_author', 99 );
 
 	/**
 	 * Replaces "unknown user" and "wrong password" errors with one message that does not reveal whether an account exists.
 	 *
 	 * @param WP_User|WP_Error|null $user Authentication result.
+	 *
 	 * @return WP_User|WP_Error|null
 	 */
-	function neotrendy_hardening_generic_login_error( $user ) {
+	function neotrendy_hardening_generic_login_error( mixed $user ): mixed {
 		if ( ! is_wp_error( $user ) || ! neotrendy_hardening_is_enabled( 'block_user_enumeration' ) ) {
 			return $user;
 		}
@@ -155,24 +161,28 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 		return new WP_Error(
 			'neotrendy_hardening_invalid_credentials',
 			sprintf(
-				/* translators: %s: Lost password URL. */
+			/* translators: %s: Lost password URL. */
 				__( '<strong>Error:</strong> The username, email address or password is incorrect. <a href="%s">Lost your password?</a>', 'neotrendy-wp-hardening' ),
 				esc_url( wp_lostpassword_url() )
 			)
 		);
 	}
+
 	add_filter( 'authenticate', 'neotrendy_hardening_generic_login_error', 100 );
 
 	/**
 	 * Keeps the login form "shake" for the generic error.
 	 *
 	 * @param string[] $codes Error codes.
+	 *
 	 * @return string[]
 	 */
-	function neotrendy_hardening_shake_error_codes( $codes ) {
+	function neotrendy_hardening_shake_error_codes( array $codes ): array {
 		$codes[] = 'neotrendy_hardening_invalid_credentials';
+
 		return $codes;
 	}
+
 	add_filter( 'shake_error_codes', 'neotrendy_hardening_shake_error_codes' );
 
 	/*
@@ -184,9 +194,10 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 *
 	 * @param bool $enabled Whether XML-RPC is enabled.
 	 */
-	function neotrendy_hardening_xmlrpc_enabled( $enabled ) {
+	function neotrendy_hardening_xmlrpc_enabled( bool $enabled ): bool {
 		return neotrendy_hardening_is_enabled( 'disable_xmlrpc' ) ? false : $enabled;
 	}
+
 	add_filter( 'xmlrpc_enabled', 'neotrendy_hardening_xmlrpc_enabled', 99 );
 
 	/**
@@ -194,24 +205,27 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 *
 	 * @param array $methods XML-RPC methods.
 	 */
-	function neotrendy_hardening_xmlrpc_methods( $methods ) {
+	function neotrendy_hardening_xmlrpc_methods( array $methods ): array {
 		return neotrendy_hardening_is_enabled( 'disable_xmlrpc' ) ? array() : $methods;
 	}
+
 	add_filter( 'xmlrpc_methods', 'neotrendy_hardening_xmlrpc_methods', 99 );
 
 	/**
 	 * Removes the X-Pingback header.
 	 *
 	 * @param string[] $headers HTTP headers.
+	 *
 	 * @return string[]
 	 */
-	function neotrendy_hardening_remove_pingback_header( $headers ) {
+	function neotrendy_hardening_remove_pingback_header( array $headers ): array {
 		if ( neotrendy_hardening_is_enabled( 'disable_xmlrpc' ) ) {
 			unset( $headers['X-Pingback'] );
 		}
 
 		return $headers;
 	}
+
 	add_filter( 'wp_headers', 'neotrendy_hardening_remove_pingback_header', 99 );
 
 	/**
@@ -222,6 +236,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 			remove_action( 'wp_head', 'rsd_link' );
 		}
 	}
+
 	add_action( 'wp_head', 'neotrendy_hardening_remove_rsd_link', 0 );
 
 	/*
@@ -233,9 +248,10 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 *
 	 * @param bool $available Whether application passwords are available.
 	 */
-	function neotrendy_hardening_application_passwords_available( $available ) {
+	function neotrendy_hardening_application_passwords_available( bool $available ): bool {
 		return neotrendy_hardening_is_enabled( 'disable_application_passwords' ) ? false : $available;
 	}
+
 	add_filter( 'wp_is_application_passwords_available', 'neotrendy_hardening_application_passwords_available', 99 );
 
 	/*
@@ -246,29 +262,33 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 * Removes the users sitemap provider.
 	 *
 	 * @param WP_Sitemaps_Provider|false $provider Provider instance.
-	 * @param string                     $name     Provider name.
+	 * @param string $name Provider name.
+	 *
 	 * @return WP_Sitemaps_Provider|false
 	 */
-	function neotrendy_hardening_sitemap_remove_users( $provider, $name ) {
+	function neotrendy_hardening_sitemap_remove_users( mixed $provider, string $name ): mixed {
 		if ( 'users' === $name && neotrendy_hardening_is_enabled( 'sitemap_hide_users' ) ) {
 			return false;
 		}
 
 		return $provider;
 	}
+
 	add_filter( 'wp_sitemaps_add_provider', 'neotrendy_hardening_sitemap_remove_users', 10, 2 );
 
 	/**
 	 * Removes taxonomies listed by the neotrendy_hardening_sitemap_excluded_taxonomies filter (empty by default).
 	 *
 	 * @param WP_Taxonomy[] $taxonomies Taxonomy objects keyed by name.
+	 *
 	 * @return WP_Taxonomy[]
 	 */
-	function neotrendy_hardening_sitemap_exclude_taxonomies( $taxonomies ) {
+	function neotrendy_hardening_sitemap_exclude_taxonomies( array $taxonomies ): array {
 		$excluded = (array) apply_filters( 'neotrendy_hardening_sitemap_excluded_taxonomies', array() );
 
 		return array_diff_key( $taxonomies, array_flip( array_map( 'strval', $excluded ) ) );
 	}
+
 	add_filter( 'wp_sitemaps_taxonomies', 'neotrendy_hardening_sitemap_exclude_taxonomies' );
 
 	/*
@@ -280,9 +300,10 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 * The uploaded file is kept as the original image.
 	 *
 	 * @param array<string, string> $formats Source MIME type => output MIME type.
+	 *
 	 * @return array<string, string>
 	 */
-	function neotrendy_hardening_webp_output_format( $formats ) {
+	function neotrendy_hardening_webp_output_format( array $formats ): array {
 		if ( ! neotrendy_hardening_is_enabled( 'webp_uploads' ) || ! wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) ) {
 			return $formats;
 		}
@@ -296,6 +317,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 		return $formats;
 	}
+
 	add_filter( 'image_editor_output_format', 'neotrendy_hardening_webp_output_format' );
 
 	/*
@@ -307,7 +329,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 *
 	 * @param array $tests Site Health tests.
 	 */
-	function neotrendy_hardening_site_status_tests( $tests ) {
+	function neotrendy_hardening_site_status_tests( array $tests ): array {
 		if ( ! neotrendy_hardening_is_enabled( 'site_health_checks' ) ) {
 			return $tests;
 		}
@@ -330,26 +352,27 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 		return $tests;
 	}
+
 	add_filter( 'site_status_tests', 'neotrendy_hardening_site_status_tests' );
 
 	/**
 	 * Builds a Site Health result.
 	 *
-	 * @param string $test    Test ID.
-	 * @param bool   $passed  Whether the check passed.
-	 * @param string $good    Label when passed.
-	 * @param string $bad     Label when not passed.
-	 * @param string $what    What is checked (plain text).
-	 * @param string $why     Why it matters (plain text).
+	 * @param string $test Test ID.
+	 * @param bool $passed Whether the check passed.
+	 * @param string $good Label when passed.
+	 * @param string $bad Label when not passed.
+	 * @param string $what What is checked (plain text).
+	 * @param string $why Why it matters (plain text).
 	 * @param string $snippet Code that fixes it (plain text), shown when not passed.
-	 * @param string $extra   Optional additional HTML, already escaped.
+	 * @param string $extra Optional additional HTML, already escaped.
 	 */
 	function neotrendy_hardening_site_health_result( string $test, bool $passed, string $good, string $bad, string $what, string $why, string $snippet, string $extra = '' ): array {
 		$description = '<p>' . esc_html( $what ) . '</p><p>' . esc_html( $why ) . '</p>' . $extra;
 
 		if ( ! $passed ) {
 			$description .= '<p>' . esc_html__( 'How to fix: add this to wp-config.php, above the line "That\'s all, stop editing!":', 'neotrendy-wp-hardening' ) . '</p>'
-				. '<pre><code>' . esc_html( $snippet ) . '</code></pre>';
+			                . '<pre><code>' . esc_html( $snippet ) . '</code></pre>';
 		}
 
 		return array(
@@ -374,6 +397,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 	/**
 	 * Site Health: DISALLOW_FILE_EDIT.
+	 * @noinspection PhpUnused
 	 */
 	function neotrendy_hardening_test_disallow_file_edit(): array {
 		$passed = ( defined( 'DISALLOW_FILE_EDIT' ) && DISALLOW_FILE_EDIT ) || ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS );
@@ -391,9 +415,10 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 	/**
 	 * Site Health: WP_DEBUG_DISPLAY outside local and development environments.
+	 * @noinspection PhpUnused
 	 */
 	function neotrendy_hardening_test_debug_display(): array {
-		$display = WP_DEBUG && ( null === WP_DEBUG_DISPLAY ? (bool) ini_get( 'display_errors' ) : (bool) WP_DEBUG_DISPLAY );
+		$display = WP_DEBUG && ( null === WP_DEBUG_DISPLAY ? (bool) ini_get( 'display_errors' ) : WP_DEBUG_DISPLAY );
 		$passed  = ! $display || neotrendy_hardening_is_dev_environment();
 
 		return neotrendy_hardening_site_health_result(
@@ -424,6 +449,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 	/**
 	 * Site Health: WP_DEBUG_LOG should not write into a publicly accessible directory.
+	 * @noinspection PhpUnused
 	 */
 	function neotrendy_hardening_test_debug_log(): array {
 		$path   = neotrendy_hardening_debug_log_path();
@@ -440,7 +466,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 			foreach ( $roots as $root ) {
 				$real = realpath( $root );
-				$root = trailingslashit( wp_normalize_path( $real ? $real : $root ) );
+				$root = trailingslashit( wp_normalize_path( $real ?: $root ) );
 
 				if ( str_starts_with( $dir, $root ) ) {
 					$public = true;
@@ -451,9 +477,9 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 		$extra = '' === $path ? '' : '<p>' . sprintf(
 			/* translators: %s: Log file path. */
-			esc_html__( 'Current log file: %s', 'neotrendy-wp-hardening' ),
-			'<code>' . esc_html( $path ) . '</code>'
-		) . '</p>';
+				esc_html__( 'Current log file: %s', 'neotrendy-wp-hardening' ),
+				'<code>' . esc_html( $path ) . '</code>'
+			) . '</p>';
 
 		return neotrendy_hardening_site_health_result(
 			'neotrendy_hardening_debug_log',
@@ -469,6 +495,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 	/**
 	 * Site Health: FORCE_SSL_ADMIN.
+	 * @noinspection PhpUnused
 	 */
 	function neotrendy_hardening_test_force_ssl_admin(): array {
 		return neotrendy_hardening_site_health_result(
@@ -484,15 +511,16 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 	/**
 	 * Site Health: WP_ENVIRONMENT_TYPE is set explicitly.
+	 * @noinspection PhpUnused
 	 */
 	function neotrendy_hardening_test_environment_type(): array {
 		$explicit = defined( 'WP_ENVIRONMENT_TYPE' ) || false !== getenv( 'WP_ENVIRONMENT_TYPE' );
 
 		$extra = '<p>' . sprintf(
 			/* translators: %s: Environment type. */
-			esc_html__( 'Current environment type: %s', 'neotrendy-wp-hardening' ),
-			'<code>' . esc_html( wp_get_environment_type() ) . '</code>'
-		) . '</p>';
+				esc_html__( 'Current environment type: %s', 'neotrendy-wp-hardening' ),
+				'<code>' . esc_html( wp_get_environment_type() ) . '</code>'
+			) . '</p>';
 
 		return neotrendy_hardening_site_health_result(
 			'neotrendy_hardening_environment_type',
@@ -508,6 +536,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 	/**
 	 * Site Health: status of this plugin's features.
+	 * @noinspection PhpUnused
 	 */
 	function neotrendy_hardening_test_features(): array {
 		$labels = array(
@@ -525,7 +554,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 		foreach ( $labels as $key => $label ) {
 			$enabled = neotrendy_hardening_is_enabled( $key );
 			$state   = $enabled ? __( 'enabled', 'neotrendy-wp-hardening' ) : __( 'disabled', 'neotrendy-wp-hardening' );
-			$list   .= '<li>' . esc_html( $label ) . ' (<code>NEOTRENDY_HARDENING_' . esc_html( strtoupper( $key ) ) . '</code>): ' . esc_html( $state ) . '</li>';
+			$list    .= '<li>' . esc_html( $label ) . ' (<code>NEOTRENDY_HARDENING_' . esc_html( strtoupper( $key ) ) . '</code>): ' . esc_html( $state ) . '</li>';
 
 			if ( ! $enabled ) {
 				$disabled[] = "define( 'NEOTRENDY_HARDENING_" . strtoupper( $key ) . "', true ); // Or remove the line that sets it to false.";
@@ -562,8 +591,12 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 *
 	 * @param array $upload Upload data: file, url, type.
 	 */
-	function neotrendy_hardening_strip_image_metadata( $upload ) {
-		$types = (array) apply_filters( 'neotrendy_hardening_strip_image_metadata_types', array( 'image/jpeg', 'image/png', 'image/webp' ) );
+	function neotrendy_hardening_strip_image_metadata( array $upload ): array {
+		$types = (array) apply_filters( 'neotrendy_hardening_strip_image_metadata_types', array(
+			'image/jpeg',
+			'image/png',
+			'image/webp'
+		) );
 
 		if ( empty( $upload['file'] ) || ! in_array( $upload['type'] ?? '', $types, true ) || ! neotrendy_hardening_is_enabled( 'strip_image_metadata' ) ) {
 			return $upload;
@@ -591,6 +624,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 
 		return $upload;
 	}
+
 	add_filter( 'wp_handle_upload', 'neotrendy_hardening_strip_image_metadata' );
 
 	/**
@@ -599,8 +633,9 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 *
 	 * @param bool $enabled Whether client-side media processing is enabled.
 	 */
-	function neotrendy_hardening_disable_client_side_media_processing( $enabled ) {
+	function neotrendy_hardening_disable_client_side_media_processing( bool $enabled ): bool {
 		return neotrendy_hardening_is_enabled( 'strip_image_metadata' ) ? false : $enabled;
 	}
+
 	add_filter( 'wp_client_side_media_processing_enabled', 'neotrendy_hardening_disable_client_side_media_processing' );
 }

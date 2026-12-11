@@ -6,7 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Planned (TODO, not implemented yet):
+### Added
+
+- Add types to callbacks
+
+### Planned (TODO, not implemented yet):
 
 - Generic messages on the lost password and registration forms, so they do not reveal whether
   an account exists.
