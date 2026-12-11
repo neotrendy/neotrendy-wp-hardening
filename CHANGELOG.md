@@ -6,24 +6,6 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-### Added
-
-- Site Health test *Composer files*: reports `composer.json`, `composer.lock`, `auth.json` and
-  `vendor/composer/installed.json` in the WordPress directory or the project root that the web
-  server serves (HEAD request from the server to its own URL, only for files that exist), with the
-  `.htaccess` rule that blocks them.
-- README: `.htaccess` and nginx rules that block Composer files and `vendor/`, and a note in the
-  Composer installation.
-
-### Changed
-
-- Hook callbacks declare parameter and return types (`bool`, `array`, `string`,
-  `WP_REST_Request`, `mixed`). A value of another type passed to a filter by another plugin, for
-  example `null` to `xmlrpc_enabled` or `wp_is_application_passwords_available`, now causes a
-  `TypeError` instead of being accepted silently.
-- The Site Health result helper accepts the fix instructions as an optional parameter, so a fix
-  outside `wp-config.php` (such as `.htaccess`) can be described.
-
 ### Planned (TODO, not implemented yet):
 
 - Generic messages on the lost password and registration forms, so they do not reveal whether
@@ -45,6 +27,26 @@ All notable changes to this project are documented in this file. The format is b
     selection and saving; site editor; Site Health tests);
   - GitHub Actions with PHPCS (WordPress) and PHPCompatibility for PHP 8.1+;
   - Slovak translation (`.po`/`.mo`) loaded from the plugin's `languages/` folder.
+
+## [0.4.1] - 2026-12-12
+
+### Added
+
+- Site Health test *Composer files*: reports `composer.json`, `composer.lock`, `auth.json` and
+  `vendor/composer/installed.json` in the WordPress directory or the project root that the web
+  server serves (HEAD request from the server to its own URL, only for files that exist), with the
+  `.htaccess` rule that blocks them.
+- README: `.htaccess` and nginx rules that block Composer files and `vendor/`, and a note in the
+  Composer installation.
+
+### Changed
+
+- Hook callbacks declare parameter and return types (`bool`, `array`, `string`,
+  `WP_REST_Request`, `mixed`). A value of another type passed to a filter by another plugin, for
+  example `null` to `xmlrpc_enabled` or `wp_is_application_passwords_available`, now causes a
+  `TypeError` instead of being accepted silently.
+- The Site Health result helper accepts the fix instructions as an optional parameter, so a fix
+  outside `wp-config.php` (such as `.htaccess`) can be described.
 
 ## [0.4.0] - 2026-12-11
 
@@ -141,7 +143,8 @@ All notable changes to this project are documented in this file. The format is b
 - Informational Site Health checks (`NWPH_SITE_HEALTH_CHECKS`).
 - Smoke tests (`tests/smoke.sh`).
 
-[Unreleased]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.1.1...v0.2.0

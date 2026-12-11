@@ -3,7 +3,7 @@
  * Plugin Name:       Neotrendy WP Hardening
  * Plugin URI:        https://github.com/neotrendy/neotrendy-wp-hardening
  * Description:       Small, readable, secure defaults: blocks user enumeration, disables XML-RPC and application passwords, hides users from the sitemap, saves uploaded images as WebP without metadata and adds Site Health checks. No settings screen.
- * Version:           0.4.0
+ * Version:           0.4.1
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Neotrendy s. r. o.
@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 // inside this block, so the functions are declared only when it runs: a "return" would not stop
 // PHP from declaring them and a second copy of this file would cause "Cannot redeclare".
 if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
-	define( 'NEOTRENDY_HARDENING_VERSION', '0.4.0' );
+	define( 'NEOTRENDY_HARDENING_VERSION', '0.4.1' );
 
 	// Must-use plugins are loaded before the "muplugins_loaded" action fires.
 	define( 'NEOTRENDY_HARDENING_IS_MU_PLUGIN', ! did_action( 'muplugins_loaded' ) );
