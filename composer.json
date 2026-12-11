@@ -1,0 +1,25 @@
+{
+    "name": "neotrendy/neotrendy-wp-hardening",
+    "description": "Small, readable, secure WordPress defaults: blocks user enumeration, disables XML-RPC and application passwords, hides users from the sitemap, saves uploaded images as WebP without metadata and adds Site Health checks. No settings screen.",
+    "type": "wordpress-muplugin",
+    "license": "GPL-2.0-or-later",
+    "keywords": ["wordpress", "mu-plugin", "security", "hardening", "user-enumeration", "xml-rpc", "webp", "exif"],
+    "homepage": "https://github.com/neotrendy/neotrendy-wp-hardening",
+    "authors": [
+        {
+            "name": "Neotrendy s. r. o.",
+            "homepage": "https://www.neotrendy.com/"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/neotrendy/neotrendy-wp-hardening/issues",
+        "source": "https://github.com/neotrendy/neotrendy-wp-hardening"
+    },
+    "require": {
+        "php": ">=8.1",
+        "composer/installers": "^2.0"
+    },
+    "suggest": {
+        "neotrendy/neotrendy-wp-mu-loader": "Loads must-use plugins installed by Composer into subfolders and shows their headers in the admin."
+    }
+}

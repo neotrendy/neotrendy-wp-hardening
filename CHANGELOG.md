@@ -28,6 +28,26 @@ Planned (TODO, not implemented yet):
   - GitHub Actions with PHPCS (WordPress) and PHPCompatibility for PHP 8.1+;
   - Slovak translation (`.po`/`.mo`) loaded from the plugin's `languages/` folder.
 
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- `composer.json`: Composer package `neotrendy/neotrendy-wp-hardening` of type
+  `wordpress-muplugin` (installed by `composer/installers`). Installed into
+  `wp-content/mu-plugins/neotrendy-wp-hardening/`, it is loaded by
+  [Neotrendy WP MU Loader](https://github.com/neotrendy/neotrendy-wp-mu-loader).
+- README: installation with Composer, without Composer (download of the latest release tag) and
+  as a regular plugin.
+- Smoke test: a second copy of the plugin file is skipped without registering its hooks again.
+
+### Fixed
+
+- Installed both as a must-use plugin and as a regular plugin, the second copy caused the fatal
+  error "Cannot redeclare function neotrendy_hardening_feature_keys()". The plugin's code is now
+  inside the load-once check, so its functions are declared only by the first copy.
+- `tests/smoke.sh`: the wp-login.php error check failed on WordPress 7.2, where the error element
+  has the `class` attribute before `id`. The attribute order no longer matters.
+
 ## [0.3.0] - 2026-12-11
 
 ### Changed
@@ -103,7 +123,8 @@ Planned (TODO, not implemented yet):
 - Informational Site Health checks (`NWPH_SITE_HEALTH_CHECKS`).
 - Smoke tests (`tests/smoke.sh`).
 
-[Unreleased]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/neotrendy/neotrendy-wp-hardening/compare/v0.1.0...v0.1.1

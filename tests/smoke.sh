@@ -100,6 +100,15 @@ if [[ "$(wp_eval 'echo "RESULT:" . ( defined( "NEOTRENDY_HARDENING_VERSION" ) ? 
 	exit 1
 fi
 
+# A second copy of the loaded plugin file (installed both as a must-use plugin and as a regular plugin)
+# must be skipped without "Cannot redeclare" and without registering its hooks again.
+cp "$(wp_eval 'echo "RESULT:" . ( new ReflectionFunction( "neotrendy_hardening_is_enabled" ) )->getFileName();')" "$TMP_DIR/neotrendy-wp-hardening-copy.php"
+check "Second copy of the plugin file: no fatal error, hooks not added again" ok "$(wp_eval '
+	$count = fn() => count( $GLOBALS["wp_filter"]["site_status_tests"]->callbacks ?? array(), COUNT_RECURSIVE );
+	$before = $count();
+	include neotrendy_hardening_arg( 0 );
+	echo "RESULT:" . ( $count() === $before ? "ok" : "hooks added" );' "$TMP_DIR/neotrendy-wp-hardening-copy.php")"
+
 ADMIN_ID="$(wpc user list --role=administrator --field=ID | head -n 1)"
 ADMIN_SLUG="$(wpc user get "$ADMIN_ID" --field=user_nicename)"
 EDITOR_ID="$(wpc user create "neotrendy-hardening-smoke-editor-$$" "neotrendy-hardening-smoke-editor-$$@example.invalid" --role=editor --porcelain)"
@@ -145,7 +154,7 @@ xmlrpc_enabled_php() { wp_eval 'echo "RESULT:" . var_export( (bool) apply_filter
 
 login_error() { # username
 	curl -s -b 'wordpress_test_cookie=WP%20Cookie%20check' --data-urlencode "log=$1" --data-urlencode 'pwd=neotrendy-hardening-wrong-password' \
-		--data-urlencode 'testcookie=1' "$SITE_URL/wp-login.php" | tr '\n' ' ' | grep -o '<div id="login_error"[^>]*>.*</div>' | sed 's/<\/div>.*//'
+		--data-urlencode 'testcookie=1' "$SITE_URL/wp-login.php" | tr '\n' ' ' | grep -o '<div [^>]*id="login_error"[^>]*>.*</div>' | sed 's/<\/div>.*//'
 }
 
 import_test_image() { # prints attachment ID

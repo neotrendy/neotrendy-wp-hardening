@@ -88,16 +88,47 @@ or with a filter of the same name. **The constant takes precedence over the filt
 
 ## Installation
 
-### As a must-use plugin (recommended)
+Built as a must-use plugin (recommended): it is always active and cannot be deactivated in the
+admin, so the protection cannot be turned off by mistake. WordPress does not update must-use
+plugins; update it with Composer or by downloading a newer version.
 
-Copy (or symlink) the single file into `wp-content/mu-plugins/`:
+### With Composer
+
+In the project root (where `wp-content/` is):
+
+1. Set up Composer and install [Neotrendy WP MU Loader](https://github.com/neotrendy/neotrendy-wp-mu-loader)
+   as described in its README. It loads must-use plugins installed by Composer into subfolders.
+
+2. Install the plugin:
+
+   ```bash
+   composer require neotrendy/neotrendy-wp-hardening
+   ```
+
+#### Update:
 
 ```bash
-mkdir -p wp-content/mu-plugins
-cp neotrendy-wp-hardening.php wp-content/mu-plugins/
+composer update neotrendy/neotrendy-wp-hardening
 ```
 
-Must-use plugins are always active and cannot be disabled from the administration.
+Commit `composer.lock` and deploy. A version with breaking changes (a new major version, or a new
+minor version before 1.0) is installed by running `composer require neotrendy/neotrendy-wp-hardening`
+again, after reading the [changelog](CHANGELOG.md).
+
+### Without Composer
+
+Download the plugin file of the latest release tag into `wp-content/mu-plugins/` (requires `git`
+and `curl`):
+
+```bash
+TAG=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/neotrendy/neotrendy-wp-hardening.git 'v*' | head -n 1 | sed 's#.*/##')
+curl -fsSL --create-dirs -o wp-content/mu-plugins/neotrendy-wp-hardening.php "https://raw.githubusercontent.com/neotrendy/neotrendy-wp-hardening/$TAG/neotrendy-wp-hardening.php"
+```
+
+#### Update:
+
+Run the same commands again. Check the installed version with
+`wp eval 'echo NEOTRENDY_HARDENING_VERSION;'`.
 
 ### As a regular plugin
 
@@ -108,7 +139,7 @@ under *Plugins*, or:
 wp plugin activate neotrendy-wp-hardening
 ```
 
-If the plugin is installed both ways, it is loaded only once.
+If installed both as a must-use plugin and as a regular plugin, it is loaded only once.
 
 ### Translations
 
@@ -277,7 +308,8 @@ attachments.
 SITE_URL=http://wordpress.localhost WP_PATH=/srv/wordpress.localhost tests/smoke.sh
 ```
 
-It checks every feature both enabled and disabled and prints `PASS`/`FAIL`/`SKIP` per check;
+It checks every feature both enabled and disabled, and that a second copy of the plugin file is
+skipped (no "Cannot redeclare"). It prints `PASS`/`FAIL`/`SKIP` per check;
 the exit code is `0` when all checks pass, `1` otherwise. Use it on local or disposable
 installations only.
 
@@ -297,7 +329,7 @@ change the post author and save; open *Tools → Site Health* and check the *Sec
 The translation template is generated with:
 
 ```bash
-wp i18n make-pot . languages/neotrendy-wp-hardening.pot --exclude=tests \
+wp i18n make-pot . languages/neotrendy-wp-hardening.pot --exclude=tests --slug=neotrendy-wp-hardening \
     --headers='{"Report-Msgid-Bugs-To":"https://github.com/neotrendy/neotrendy-wp-hardening/issues"}'
 ```
 
