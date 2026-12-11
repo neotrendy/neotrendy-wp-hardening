@@ -54,7 +54,17 @@ or with a filter of the same name. **The constant takes precedence over the filt
    an identity mapping (`image/jpeg => image/jpeg`) is treated as "not set", so use
    `NEOTRENDY_HARDENING_WEBP_UPLOADS` or the `neotrendy_hardening_webp_uploads` filter to turn the
    conversion off.
-6. **Site Health checks** – informational only, they change nothing. Under
+6. **Removes image metadata** – photos often contain the GPS position where they were taken, the
+   camera and other personal data. New JPEG, PNG and WebP uploads are re-saved with GD right after
+   upload, before sub-sizes are created: the EXIF orientation is applied, then EXIF (including
+   GPS), XMP and IPTC are dropped. Limitations: the image is re-encoded once (JPEG/WebP quality
+   90), the ICC color profile is dropped, animated PNG becomes static, other types (HEIC, AVIF,
+   GIF, SVG) and existing media are not changed. Without GD, or if GD cannot read the file, the
+   upload is kept unchanged and one line is written to the PHP error log. To keep every copy on
+   the server, the feature also turns off WordPress 7.1 client-side image processing in the block
+   editor, which otherwise uploads a rotated copy with metadata. Change the types with the
+   `neotrendy_hardening_strip_image_metadata_types` filter.
+7. **Site Health checks** – informational only, they change nothing. Under
    *Tools → Site Health* (category *Security*):
    - `DISALLOW_FILE_EDIT` is enabled;
    - errors are not displayed (`WP_DEBUG_DISPLAY`) outside `local` and `development`;
@@ -65,16 +75,6 @@ or with a filter of the same name. **The constant takes precedence over the filt
    - status of features 1–5 and 7 of this plugin.
 
    Each check explains what it checks, why it matters and how to fix it, with a code snippet.
-7. **Removes image metadata** – photos often contain the GPS position where they were taken, the
-   camera and other personal data. New JPEG, PNG and WebP uploads are re-saved with GD right after
-   upload, before sub-sizes are created: the EXIF orientation is applied, then EXIF (including
-   GPS), XMP and IPTC are dropped. Limitations: the image is re-encoded once (JPEG/WebP quality
-   90), the ICC color profile is dropped, animated PNG becomes static, other types (HEIC, AVIF,
-   GIF, SVG) and existing media are not changed. Without GD, or if GD cannot read the file, the
-   upload is kept unchanged and one line is written to the PHP error log. To keep every copy on
-   the server, the feature also turns off WordPress 7.1 client-side image processing in the block
-   editor, which otherwise uploads a rotated copy with metadata. Change the types with the
-   `neotrendy_hardening_strip_image_metadata_types` filter.
 
 ## What it does not do
 
