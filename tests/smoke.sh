@@ -243,7 +243,7 @@ client_side_processing() {
 	wp_eval '$_SERVER["HTTP_HOST"] = "wordpress.localhost"; echo "RESULT:" . ( function_exists( "wp_is_client_side_media_processing_enabled" ) ? var_export( wp_is_client_side_media_processing_enabled(), true ) : "unsupported" );'
 }
 
-SH_TESTS=(neotrendy_hardening_disallow_file_edit neotrendy_hardening_debug_display neotrendy_hardening_debug_log neotrendy_hardening_force_ssl_admin neotrendy_hardening_environment_type neotrendy_hardening_features)
+SH_TESTS=(neotrendy_hardening_disallow_file_edit neotrendy_hardening_debug_display neotrendy_hardening_debug_log neotrendy_hardening_force_ssl_admin neotrendy_hardening_environment_type neotrendy_hardening_composer_files neotrendy_hardening_features)
 
 # --- Features enabled --------------------------------------------------------
 
@@ -382,6 +382,15 @@ check "WP_DEBUG_LOG outside web root -> good" good "$(site_health neotrendy_hard
 check "WP_DEBUG_DISPLAY true in production -> recommended" recommended "$(site_health neotrendy_hardening_debug_display)"
 set_const_str WP_ENVIRONMENT_TYPE local
 check "WP_DEBUG_DISPLAY true in local -> good" good "$(site_health neotrendy_hardening_debug_display)"
+
+# Composer files: the expected status follows what the web server actually serves.
+if [[ -f "$WP_PATH/composer.json" ]]; then
+	CODE="$(http_code "$SITE_URL/composer.json")"
+	if [[ "$CODE" == 200 ]]; then EXPECTED=recommended; else EXPECTED=good; fi
+	check "Composer files: composer.json answers HTTP $CODE -> $EXPECTED" "$EXPECTED" "$(site_health neotrendy_hardening_composer_files)"
+else
+	check "Composer files: no composer.json in the WordPress root -> good" good "$(site_health neotrendy_hardening_composer_files)"
+fi
 
 cat "$TMP_DIR/wp-config.php.bak" > "$CONFIG_FILE"
 

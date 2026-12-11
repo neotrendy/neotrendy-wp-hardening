@@ -72,6 +72,10 @@ or with a filter of the same name. **The constant takes precedence over the filt
      is reported);
    - `FORCE_SSL_ADMIN` is enabled (not required in `local` and `development`);
    - `WP_ENVIRONMENT_TYPE` is set explicitly;
+   - `composer.json`, `composer.lock`, `auth.json` and `vendor/composer/installed.json` in the
+     WordPress directory or the project root (where `wp-content/` is) cannot be downloaded. Only
+     files that exist on disk are requested, with a HEAD request from the server to its own URL;
+     the fix is the `.htaccess` rule below, adjusted for WordPress in a subdirectory;
    - status of features 1–5 and 7 of this plugin.
 
    Each check explains what it checks, why it matters and how to fix it, with a code snippet.
@@ -104,6 +108,12 @@ In the project root (where `wp-content/` is):
    ```bash
    composer require neotrendy/neotrendy-wp-hardening
    ```
+
+3. `composer.json`, `composer.lock`, `auth.json` and `vendor/` are now in the web root. Block
+   them on the web server (see [.htaccess](#htaccess-apache-24) below), the Site Health test
+   *Composer files* checks it. `composer.lock` and `vendor/composer/installed.json` list the
+   exact version of every package, `auth.json` contains credentials. Better still, keep them
+   outside the web root if your hosting allows it.
 
 #### Update:
 
@@ -266,6 +276,23 @@ Put these rules **above** the `# BEGIN WordPress` block. Test on staging first.
 <FilesMatch "^(debug\.log|wp-config\.php|\.ht.*)$">
     Require all denied
 </FilesMatch>
+
+# BEGIN Composer
+# Composer files and libraries are not public.
+RedirectMatch 404 ^/(composer\.(json|lock)|auth\.json|vendor)(/.*)?$
+# END Composer
+```
+
+The Composer rule answers `404`, as if the files did not exist. It matches paths from the site
+root: for WordPress in a subdirectory, add the subdirectory, for example `^/blog/(composer…`. It also blocks
+a page with the slug `vendor`. Composer files of plugins and themes (for example
+`wp-content/mu-plugins/neotrendy-wp-hardening/composer.json`) are not blocked; they are public
+in their repositories anyway. On nginx, use in the `server` block:
+
+```nginx
+location ~ ^/(composer\.(json|lock)|auth\.json|vendor)(/|$) {
+    return 404;
+}
 ```
 
 If a `Content-Security-Policy` header is already sent (by a plugin or the server), add

@@ -8,7 +8,21 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
-- Add types to callbacks
+- Site Health test *Composer files*: reports `composer.json`, `composer.lock`, `auth.json` and
+  `vendor/composer/installed.json` in the WordPress directory or the project root that the web
+  server serves (HEAD request from the server to its own URL, only for files that exist), with the
+  `.htaccess` rule that blocks them.
+- README: `.htaccess` and nginx rules that block Composer files and `vendor/`, and a note in the
+  Composer installation.
+
+### Changed
+
+- Hook callbacks declare parameter and return types (`bool`, `array`, `string`,
+  `WP_REST_Request`, `mixed`). A value of another type passed to a filter by another plugin, for
+  example `null` to `xmlrpc_enabled` or `wp_is_application_passwords_available`, now causes a
+  `TypeError` instead of being accepted silently.
+- The Site Health result helper accepts the fix instructions as an optional parameter, so a fix
+  outside `wp-config.php` (such as `.htaccess`) can be described.
 
 ### Planned (TODO, not implemented yet):
 

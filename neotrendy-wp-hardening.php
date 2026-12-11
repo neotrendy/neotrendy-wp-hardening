@@ -340,6 +340,7 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 			'debug_log'          => __( 'Debug log location', 'neotrendy-wp-hardening' ),
 			'force_ssl_admin'    => __( 'HTTPS for administration', 'neotrendy-wp-hardening' ),
 			'environment_type'   => __( 'Environment type', 'neotrendy-wp-hardening' ),
+			'composer_files'     => __( 'Composer files', 'neotrendy-wp-hardening' ),
 			'features'           => __( 'Neotrendy WP Hardening features', 'neotrendy-wp-hardening' ),
 		);
 
@@ -366,12 +367,14 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 	 * @param string $why Why it matters (plain text).
 	 * @param string $snippet Code that fixes it (plain text), shown when not passed.
 	 * @param string $extra Optional additional HTML, already escaped.
+	 * @param string $how Optional fix instructions (plain text) shown above the snippet; defaults to wp-config.php.
 	 */
-	function neotrendy_hardening_site_health_result( string $test, bool $passed, string $good, string $bad, string $what, string $why, string $snippet, string $extra = '' ): array {
+	function neotrendy_hardening_site_health_result( string $test, bool $passed, string $good, string $bad, string $what, string $why, string $snippet, string $extra = '', string $how = '' ): array {
 		$description = '<p>' . esc_html( $what ) . '</p><p>' . esc_html( $why ) . '</p>' . $extra;
 
 		if ( ! $passed ) {
-			$description .= '<p>' . esc_html__( 'How to fix: add this to wp-config.php, above the line "That\'s all, stop editing!":', 'neotrendy-wp-hardening' ) . '</p>'
+			$how         = '' !== $how ? $how : __( 'How to fix: add this to wp-config.php, above the line "That\'s all, stop editing!":', 'neotrendy-wp-hardening' );
+			$description .= '<p>' . esc_html( $how ) . '</p>'
 			                . '<pre><code>' . esc_html( $snippet ) . '</code></pre>';
 		}
 
@@ -531,6 +534,77 @@ if ( ! defined( 'NEOTRENDY_HARDENING_VERSION' ) ) {
 			__( 'Plugins, themes and this plugin\'s checks behave differently in production, staging, development and local environments. Without an explicit value WordPress assumes "production".', 'neotrendy-wp-hardening' ),
 			"define( 'WP_ENVIRONMENT_TYPE', 'production' ); // Or 'staging', 'development', 'local'.",
 			$extra
+		);
+	}
+
+	/**
+	 * Site Health: Composer files in the WordPress or project root are not served over HTTP.
+	 * Only files that exist on disk are requested (loopback HEAD requests, no request when there is no file).
+	 * @noinspection PhpUnused
+	 */
+	function neotrendy_hardening_test_composer_files(): array {
+		// WordPress directory and project root (where wp-content/ is, used by the Composer installation).
+		$roots = array(
+			trailingslashit( wp_normalize_path( ABSPATH ) )                 => site_url( '/' ),
+			trailingslashit( wp_normalize_path( dirname( WP_CONTENT_DIR ) ) ) => trailingslashit( dirname( content_url() ) ),
+		);
+		$files = array( 'composer.json', 'composer.lock', 'auth.json', 'vendor/composer/installed.json' );
+
+		$public   = array();
+		$prefixes = array();
+		$error    = false;
+
+		foreach ( $roots as $dir => $url ) {
+			foreach ( $files as $file ) {
+				if ( $error || isset( $public[ $url . $file ] ) || ! file_exists( $dir . $file ) ) {
+					continue;
+				}
+
+				$response = wp_remote_head(
+					$url . $file,
+					array(
+						'timeout'   => 5,
+						// Same as the core loopback test: local certificates are often self-signed.
+						'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
+					)
+				);
+
+				// Stop on the first failed request, the others would most likely time out too.
+				if ( is_wp_error( $response ) ) {
+					$error = true;
+				} elseif ( 200 === (int) wp_remote_retrieve_response_code( $response ) ) {
+					$public[ $url . $file ] = true;
+					$prefixes[]             = untrailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+				}
+			}
+		}
+
+		$extra = '';
+
+		if ( $public ) {
+			$extra = '<p>' . esc_html__( 'Publicly accessible:', 'neotrendy-wp-hardening' ) . '</p><ul><li><code>'
+			         . implode( '</code></li><li><code>', array_map( 'esc_html', array_keys( $public ) ) ) . '</code></li></ul>';
+		} elseif ( $error ) {
+			$extra = '<p>' . esc_html__( 'The server could not request its own URL, so the files were not checked. See the loopback request test.', 'neotrendy-wp-hardening' ) . '</p>';
+		}
+
+		$snippet = '';
+
+		foreach ( array_unique( $prefixes ) as $prefix ) {
+			$pattern  = '^' . preg_quote( $prefix, '#' ) . '/(composer\.(json|lock)|auth\.json|vendor)(/.*)?$';
+			$snippet .= "# BEGIN Composer\n# Composer files and libraries are not public.\nRedirectMatch 404 $pattern\n# END Composer\n";
+		}
+
+		return neotrendy_hardening_site_health_result(
+			'neotrendy_hardening_composer_files',
+			! $public,
+			__( 'Composer files are not publicly accessible', 'neotrendy-wp-hardening' ),
+			__( 'Composer files are publicly accessible', 'neotrendy-wp-hardening' ),
+			__( 'Checks that composer.json, composer.lock, auth.json and the vendor folder in the WordPress or project root cannot be downloaded.', 'neotrendy-wp-hardening' ),
+			__( 'composer.lock and vendor/composer/installed.json list the exact versions of all installed packages, which helps an attacker find known vulnerabilities; auth.json contains credentials; PHP files in vendor were not written to be called directly.', 'neotrendy-wp-hardening' ),
+			$snippet,
+			$extra,
+			__( 'How to fix: on Apache, add this to the .htaccess file in the site root, above the line "# BEGIN WordPress" (on nginx, return 404 for the same paths in the server block):', 'neotrendy-wp-hardening' )
 		);
 	}
 
